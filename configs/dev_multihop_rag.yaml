@@ -1,0 +1,19 @@
+# Development config: 20 MultiHop-RAG questions, corpus = gold + 80 random articles.
+name: dev_multihop_rag
+dataset_dir: data/multihop_rag_dev
+index_dir: indexes/multihop_rag_dev
+variants: [closed_book, dense, dense_rerank, hybrid, hybrid_rerank, graph, graph_rerank, agentic]
+generator:
+  base_url: http://localhost:11434/v1
+  model: qwen3:1.7b
+  max_tokens: 1024
+judge:
+  base_url: http://localhost:11434/v1
+  model: qwen3:1.7b
+  max_tokens: 1024
+chunking:
+  strategy: fixed
+  chunk_tokens: 256
+  overlap_tokens: 32
+budget_tokens: 2000
+top_n: 20

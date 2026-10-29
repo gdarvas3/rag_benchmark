@@ -1,0 +1,18 @@
+# Main HotpotQA run (300 questions, distractor setting). Run on the benchmark machine.
+# Prepare: ragbench prepare-data --dataset hotpotqa --n 300 --out data/hotpotqa
+name: hotpotqa
+dataset_dir: data/hotpotqa
+index_dir: indexes/hotpotqa
+variants: [closed_book, dense, dense_rerank, hybrid, hybrid_rerank, graph, graph_rerank, agentic]
+generator:
+  base_url: http://localhost:11434/v1
+  model: qwen3:30b-a3b  # final choice made on the benchmark machine; record the exact tag
+  max_tokens: 1024
+judge:
+  base_url: http://localhost:11434/v1
+  model: qwen3:30b-a3b
+  max_tokens: 2048
+chunking:
+  strategy: document
+budget_tokens: 2000
+top_n: 20

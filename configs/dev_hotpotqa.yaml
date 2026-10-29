@@ -6,9 +6,11 @@ variants: [closed_book, dense, dense_rerank, hybrid, hybrid_rerank, graph, graph
 generator:
   base_url: http://localhost:11434/v1
   model: qwen3:1.7b
+  max_tokens: 1024
 judge:
   base_url: http://localhost:11434/v1
   model: qwen3:1.7b
+  max_tokens: 1024
 chunking:
   strategy: document
 budget_tokens: 2000

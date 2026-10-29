@@ -1,0 +1,20 @@
+# Main MultiHop-RAG run (300 questions, full 609-article corpus).
+# Prepare: ragbench prepare-data --dataset multihop_rag --n 300 --out data/multihop_rag
+name: multihop_rag
+dataset_dir: data/multihop_rag
+index_dir: indexes/multihop_rag
+variants: [closed_book, dense, dense_rerank, hybrid, hybrid_rerank, graph, graph_rerank, agentic]
+generator:
+  base_url: http://localhost:11434/v1
+  model: qwen3:30b-a3b  # final choice made on the benchmark machine; record the exact tag
+  max_tokens: 1024
+judge:
+  base_url: http://localhost:11434/v1
+  model: qwen3:30b-a3b
+  max_tokens: 2048
+chunking:
+  strategy: fixed
+  chunk_tokens: 256
+  overlap_tokens: 32
+budget_tokens: 2000
+top_n: 20
