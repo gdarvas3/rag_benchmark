@@ -1,0 +1,19 @@
+# Chunk-size ablation on MultiHop-RAG: 128-token chunks, compared against the 256-token main run.
+name: chunk_ablation_multihop
+dataset_dir: data/multihop_rag
+index_dir: indexes/multihop_rag_chunk128
+variants: [dense, hybrid]
+generator:
+  base_url: http://localhost:11434/v1
+  model: qwen3:30b-a3b  # final choice made on the benchmark machine; record the exact tag
+  max_tokens: 1024
+judge:
+  base_url: http://localhost:11434/v1
+  model: qwen3:30b-a3b
+  max_tokens: 2048
+chunking:
+  strategy: fixed
+  chunk_tokens: 128
+  overlap_tokens: 16
+budget_tokens: 2000
+top_n: 20
