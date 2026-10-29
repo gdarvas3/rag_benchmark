@@ -82,5 +82,18 @@ def evaluate(
     typer.echo(f"wrote {run_dir / 'summary.csv'} and {run_dir / 'comparisons.csv'}")
 
 
+@app.command()
+def dashboard(results_dir: Path = Path("results"), port: int = 8501):
+    """Open the Streamlit dashboard."""
+    import os
+    import subprocess
+    import sys
+
+    app_path = Path(__file__).parent / "dashboard" / "app.py"
+    env = dict(os.environ, RAGBENCH_RESULTS_DIR=str(results_dir))
+    subprocess.run([sys.executable, "-m", "streamlit", "run", str(app_path),
+                    "--server.port", str(port)], env=env, check=False)
+
+
 if __name__ == "__main__":
     app()
