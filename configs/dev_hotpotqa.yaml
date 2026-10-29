@@ -1,0 +1,15 @@
+# Development config: 20-question HotpotQA subset, small local model via Ollama.
+name: dev_hotpotqa
+dataset_dir: data/hotpotqa_dev
+index_dir: indexes/hotpotqa_dev
+variants: [closed_book, dense, dense_rerank, hybrid, hybrid_rerank, graph, graph_rerank, agentic]
+generator:
+  base_url: http://localhost:11434/v1
+  model: qwen3:1.7b
+judge:
+  base_url: http://localhost:11434/v1
+  model: qwen3:1.7b
+chunking:
+  strategy: document
+budget_tokens: 2000
+top_n: 20
