@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 from pathlib import Path
+from typing import Self
 
 import psutil
 
@@ -25,7 +26,7 @@ class MemorySampler:
         while not self._stop.wait(self.interval):
             self._sample()
 
-    def __enter__(self) -> MemorySampler:
+    def __enter__(self) -> Self:
         self._sample()
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
