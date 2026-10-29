@@ -63,16 +63,15 @@ class LLMClient:
         self.completion_tokens = 0
 
     def _request(self, messages: list[dict], params: dict):
+        kwargs = {
+            "temperature": self.cfg.temperature,
+            "max_tokens": self.cfg.max_tokens,
+            "seed": self.cfg.seed,
+            **params,
+        }
         for attempt in range(self.cfg.max_retries + 1):
             try:
-                return self._transport(
-                    model=self.cfg.model,
-                    messages=messages,
-                    temperature=self.cfg.temperature,
-                    max_tokens=self.cfg.max_tokens,
-                    seed=self.cfg.seed,
-                    **params,
-                )
+                return self._transport(model=self.cfg.model, messages=messages, **kwargs)
             except _RETRYABLE as exc:
                 if attempt == self.cfg.max_retries:
                     raise

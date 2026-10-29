@@ -82,3 +82,10 @@ def test_usage_counted():
     c.complete([{"role": "user", "content": "other"}])
     assert r.text == "A"
     assert (c.calls, c.prompt_tokens, c.completion_tokens) == (2, 16, 4)
+
+
+def test_params_override_defaults():
+    t = Transport([_resp("x")])
+    LLMClient(CFG, transport=t).complete(MSGS, max_tokens=4096)
+    assert t.calls[0]["max_tokens"] == 4096
+    assert t.calls[0]["temperature"] == 0.0
