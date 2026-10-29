@@ -10,7 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "datasets>=5.1.0",
     "fastembed>=0.9.1",
-    "langchain-community>=0.4.2",
+    "langchain-community>=0.3.31,<0.4",
     "langchain-openai>=1.7.3",
     "langgraph>=1.2.18",
     "lightrag-hku>=1.5.7",

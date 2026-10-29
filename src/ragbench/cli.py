@@ -70,5 +70,17 @@ def run(
     typer.echo(f"results: {run_dir}")
 
 
+@app.command()
+def evaluate(
+    run_dir: Path,
+    judge: Annotated[bool, typer.Option(help="also score with the LLM judge (RAGAS)")] = True,
+):
+    """Score a run: per-question metrics, judge, summary with bootstrap CIs, comparisons."""
+    from ragbench.evaluate import evaluate_run
+
+    evaluate_run(run_dir, judge=judge)
+    typer.echo(f"wrote {run_dir / 'summary.csv'} and {run_dir / 'comparisons.csv'}")
+
+
 if __name__ == "__main__":
     app()
