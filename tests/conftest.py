@@ -85,3 +85,40 @@ def tiny_bundle() -> DatasetBundle:
                  ["D", "E"], "bridge"),
     ]
     return DatasetBundle("tiny", docs, qs)
+
+
+class FakeLLM:
+    """Scripted LLM: responses is a list of strings or a callable(messages) -> str."""
+
+    def __init__(self, responses=None):
+        self.responses = responses if responses is not None else []
+        self.prompts: list[list[dict]] = []
+        self.calls = 0
+        self.prompt_tokens = 0
+        self.completion_tokens = 0
+
+    def complete(self, messages, **params):
+        from ragbench.llm.client import strip_reasoning
+        from ragbench.types import LLMResult
+
+        self.prompts.append(messages)
+        if callable(self.responses):
+            text = self.responses(messages)
+        else:
+            text = self.responses.pop(0) if self.responses else "default answer"
+        self.calls += 1
+        self.prompt_tokens += 10
+        self.completion_tokens += 2
+        return LLMResult(strip_reasoning(text), 10, 2, 0.0, False)
+
+
+class FakeRetriever:
+    def __init__(self, name, results):
+        self.name = name
+        self.results = results
+        self.queries: list[str] = []
+
+    def retrieve(self, query, top_n):
+        self.queries.append(query)
+        res = self.results(query) if callable(self.results) else self.results
+        return list(res)[:top_n]
