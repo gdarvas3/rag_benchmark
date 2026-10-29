@@ -22,6 +22,15 @@ def test_em_f1_known_values():
     assert contains_answer("It is in Paris, France", ["paris"]) == 1.0
 
 
+def test_contains_matches_whole_tokens_only():
+    assert contains_answer("I don't know", ["no"]) == 0.0
+    assert contains_answer("unknown", ["no"]) == 0.0
+    assert contains_answer("1990", ["1"]) == 0.0
+    assert contains_answer("yesterday", ["yes"]) == 0.0
+    assert contains_answer("No, it is not.", ["no"]) == 1.0
+    assert contains_answer("the Eiffel Tower in Paris", ["Eiffel Tower"]) == 1.0
+
+
 def test_yes_no_f1_zero_on_mismatch():
     assert token_f1("yes it is", ["no"]) == 0.0
     assert token_f1("yes", ["yes"]) == 1.0
@@ -53,7 +62,7 @@ def test_score_output_keys_and_closed_book():
     s = score_output(out([rc("x"), rc("a")]), q)
     assert s["recall@2"] == 1.0 and s["mrr"] == 0.5
     assert {"em", "f1", "contains", "total_s", "llm_calls", "prompt_tokens",
-            "completion_tokens", "context_tokens"} <= set(s)
+            "completion_tokens", "context_tokens", "cached_calls", "llm_s"} <= set(s)
     cb = score_output(PipelineOutput("q", "closed_book", "Paris", [], [], 0, {"total": 1.0},
                                      1, 5, 1), q, retrieval=False)
     assert cb["recall@5"] is None and cb["f1"] == 1.0

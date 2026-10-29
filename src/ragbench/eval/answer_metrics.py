@@ -38,5 +38,6 @@ def token_f1(pred: str, golds: list[str]) -> float:
 
 
 def contains_answer(pred: str, golds: list[str]) -> float:
-    p = normalize_answer(pred)
-    return float(any(normalize_answer(g) and normalize_answer(g) in p for g in golds))
+    """1 if a normalised gold answer occurs in the prediction as whole tokens."""
+    p = f" {normalize_answer(pred)} "
+    return float(any(normalize_answer(g) and f" {normalize_answer(g)} " in p for g in golds))

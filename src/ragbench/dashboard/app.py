@@ -28,7 +28,7 @@ VARIANT_COLORS = dict(zip(VARIANTS, [
 STAGE_COLORS = {"retrieve": "#2a78d6", "rerank": "#eb6834", "generate": "#1baf7a",
                 "agent_overhead": "#eda100"}
 HEADLINE_METRICS = ["f1", "em", "recall@5", "mrr", "ndcg@5", "faithfulness",
-                    "answer_relevancy", "context_precision", "total_s", "llm_calls"]
+                    "answer_relevancy", "context_precision", "total_s", "llm_s", "llm_calls"]
 
 st.set_page_config(page_title="RAG Benchmark", layout="wide")
 RESULTS_DIR = Path(os.environ.get("RAGBENCH_RESULTS_DIR", "results"))

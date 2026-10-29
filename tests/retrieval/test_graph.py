@@ -35,6 +35,16 @@ def test_parse_structured_result():
     assert out[2].score > out[3].score
 
 
+def test_kg_ids_are_stable_across_queries():
+    other = {"status": "success", "data": {"entities": [
+        {"entity_name": "Charles Babbage", "entity_type": "person", "description": "Inventor."},
+    ]}}
+    a, b = to_retrieved(DATA, top_n=0), to_retrieved(other, top_n=0)
+    assert a[0].chunk.chunk_id != b[0].chunk.chunk_id
+    assert to_retrieved(DATA, top_n=0)[0].chunk.chunk_id == a[0].chunk.chunk_id
+    assert len({o.chunk.chunk_id for o in a}) == len(a)
+
+
 def test_no_entities_returns_empty():
     assert to_retrieved({"status": "success", "data": {}}, top_n=5) == []
     assert to_retrieved({"status": "failure", "message": "no context"}, top_n=5) == []
@@ -78,5 +88,49 @@ def test_lightrag_wiring_with_fake_llm(tmp_path, tiny_bundle, fake_dense):
         assert llm.calls >= 1  # extraction went through our client
         hits = GraphRetriever(idx, mode="hybrid").retrieve("Ada Lovelace", 5)
         assert isinstance(hits, list)
+    finally:
+        idx.close()
+
+
+def test_doc_ids_with_slashes_and_shared_basename_map_back(tmp_path, fake_dense):
+    from ragbench.retrieval.graph import GraphIndex
+    from ragbench.types import Document
+    from tests.conftest import FakeLLM
+
+    docs = [Document("Café Zürich/Ost", "Ost", "Zurich has a cafe in the east district."),
+            Document("Other/Ost", "Ost", "Another place called Ost, far from Zurich."),
+            Document("Plain", "Plain", "A plain document about nothing in particular.")]
+    idx = GraphIndex(tmp_path / "g", FakeLLM(lambda m: ""), fake_dense, 256)
+    try:
+        idx.build(docs)  # raises if LightRAG dropped or failed any document
+        assert set(idx.doc_map.values()) == {d.doc_id for d in docs}
+        fps = list(idx.doc_map)
+        assert all("/" not in fp and "\\" not in fp for fp in fps)
+        result = {"status": "success", "data": {"chunks": [
+            {"content": "x", "file_path": fp, "chunk_id": f"c{i}"} for i, fp in enumerate(fps)]}}
+        assert {h.chunk.doc_id for h in to_retrieved(result, 5, idx.doc_map)} == {
+            d.doc_id for d in docs}
+    finally:
+        idx.close()
+
+
+def test_failed_documents_block_marker_and_are_retried(tmp_path, tiny_bundle, fake_dense):
+    from ragbench.retrieval.graph import GraphIndex
+    from tests.conftest import FakeLLM
+
+    def broken(messages):
+        raise RuntimeError("LLM down")
+
+    docs = tiny_bundle.documents[:2]
+    idx = GraphIndex(tmp_path / "g", FakeLLM(broken), fake_dense, 256)
+    with pytest.raises(RuntimeError, match="failed"):
+        idx.build(docs)
+    assert not idx.exists()
+    idx.close()
+
+    idx = GraphIndex(tmp_path / "g", FakeLLM(lambda m: ""), fake_dense, 256)
+    try:
+        idx.build(docs)
+        assert idx.exists()
     finally:
         idx.close()

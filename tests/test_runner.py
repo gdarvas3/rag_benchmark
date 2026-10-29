@@ -72,7 +72,7 @@ def test_run_writes_layout(tmp_path, tiny_bundle):
     assert run_dir == tmp_path / "results" / "r1"
     meta = json.loads((run_dir / "meta.json").read_text("utf-8"))
     assert meta["status"] == "complete" and meta["generator_model"] == "fake"
-    assert "peak_rss_mb" in meta["variants"]["dense"]
+    assert {"peak_rss_mb", "rss_growth_mb"} <= set(meta["variants"]["dense"])
     assert (run_dir / "config.yaml").exists()
     for v in ("closed_book", "dense"):
         lines = (run_dir / v / "outputs.jsonl").read_text("utf-8").splitlines()
@@ -99,3 +99,26 @@ def test_question_limit(tmp_path, tiny_bundle):
     run_dir = run_experiment(cfg, run_name="lim", resources=Resources(cfg, bundle=tiny_bundle),
                              pipeline_factory=lambda v, r, c: FlakyPipeline(v))
     assert len((run_dir / "dense" / "outputs.jsonl").read_text("utf-8").splitlines()) == 2
+
+
+def test_graph_llm_timeout_covers_client_retries(tmp_path):
+    cfg = make_cfg(tmp_path)
+    cfg.generator = g = LLM.model_copy(update={"timeout_s": 600})
+    idx = Resources(cfg, llm=FakeLLM(), dense=object()).graph
+    assert idx.llm_timeout_s >= g.timeout_s * (g.max_retries + 1)
+
+
+def test_resume_refuses_changed_config(tmp_path, tiny_bundle):
+    cfg = make_cfg(tmp_path, ["dense"])
+    res = Resources(cfg, bundle=tiny_bundle)
+    factory = lambda v, r, c: FlakyPipeline(v)
+    run_experiment(cfg, run_name="r", resources=res, pipeline_factory=factory)
+    changed = cfg.model_copy(update={"budget_tokens": 500})
+    with pytest.raises(ValueError, match="budget_tokens"):
+        run_experiment(changed, run_name="r", resources=res, pipeline_factory=factory)
+    saved = (tmp_path / "results" / "r" / "config.yaml").read_text("utf-8")
+    assert "budget_tokens: 2000" in saved
+    # adding variants or questions to a run is fine
+    more = cfg.model_copy(update={"variants": ["dense", "closed_book"], "question_limit": 3})
+    run_experiment(more, run_name="r", resources=res, pipeline_factory=factory)
+    run_experiment(changed, run_name="r", resources=res, pipeline_factory=factory, force=True)

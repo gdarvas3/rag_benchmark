@@ -33,5 +33,7 @@ def score_output(
         prompt_tokens=o.prompt_tokens,
         completion_tokens=o.completion_tokens,
         context_tokens=o.context_tokens,
+        cached_calls=o.cached_calls,
+        llm_s=o.llm_seconds,
     )
     return s

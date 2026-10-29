@@ -17,10 +17,19 @@ class UsageMeter:
     def __init__(self, llm):
         self.llm = llm
         self.start = (llm.calls, llm.prompt_tokens, llm.completion_tokens)
+        self.cache_start = self._cache_counters()
+
+    def _cache_counters(self) -> tuple[int, float]:
+        return getattr(self.llm, "cached_calls", 0), getattr(self.llm, "llm_seconds", 0.0)
 
     def delta(self) -> tuple[int, int, int]:
         now = (self.llm.calls, self.llm.prompt_tokens, self.llm.completion_tokens)
         return tuple(b - a for a, b in zip(self.start, now))
+
+    def cache_delta(self) -> dict:
+        """``cached_calls`` and ``llm_seconds`` since start, as PipelineOutput kwargs."""
+        (c0, s0), (c1, s1) = self.cache_start, self._cache_counters()
+        return {"cached_calls": c1 - c0, "llm_seconds": s1 - s0}
 
 
 class StandardPipeline:
@@ -70,6 +79,7 @@ class StandardPipeline:
             llm_calls=calls,
             prompt_tokens=pt,
             completion_tokens=ct,
+            **meter.cache_delta(),
         )
 
 
@@ -88,5 +98,5 @@ class ClosedBookPipeline:
             qid=q.qid, variant=self.name, answer=result.text, candidates=[], context=[],
             context_tokens=0,
             timings={"retrieve": 0.0, "rerank": 0.0, "generate": dt, "total": dt},
-            llm_calls=calls, prompt_tokens=pt, completion_tokens=ct,
+            llm_calls=calls, prompt_tokens=pt, completion_tokens=ct, **meter.cache_delta(),
         )

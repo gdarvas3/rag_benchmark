@@ -66,6 +66,8 @@ class PipelineOutput:
     prompt_tokens: int
     completion_tokens: int
     trace: list[dict] = field(default_factory=list)
+    cached_calls: int = 0  # LLM calls answered from the response cache
+    llm_seconds: float = 0.0  # summed original latency of all LLM calls, cached ones included
 
     def to_dict(self) -> dict:
         d = asdict(self)

@@ -59,6 +59,7 @@ class LLMClient:
         self._lock = threading.Lock()
         self.calls = 0
         self.cached_calls = 0
+        self.llm_seconds = 0.0  # original latency, also for cache hits
         self.prompt_tokens = 0
         self.completion_tokens = 0
 
@@ -100,6 +101,7 @@ class LLMClient:
         with self._lock:
             self.calls += 1
             self.cached_calls += int(cached)
+            self.llm_seconds += hit["latency_s"]
             self.prompt_tokens += hit["prompt_tokens"]
             self.completion_tokens += hit["completion_tokens"]
         return LLMResult(

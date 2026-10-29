@@ -40,6 +40,12 @@ Sampling is stratified by question type with a fixed seed.
 - LLM judge (RAGAS): faithfulness, answer relevancy, context precision (reference-based).
 - Efficiency: latency per stage (retrieve / rerank / generate / agent overhead), LLM calls,
   prompt and completion tokens, index build time, index size, peak memory.
+  `llm_s` sums the original latency of every LLM call even when it was served from the cache, and
+  `cached_calls` counts cache hits: stage timings are only comparable for outputs with
+  `cached_calls = 0`, so measure latency with a fresh `cache_path`.
+  `peak_rss_mb` is process-wide (models loaded by earlier variants stay resident);
+  `rss_growth_mb` is what the variant itself added. For clean peaks run one variant per process
+  (`--variants`).
 - Uncertainty: bootstrap 95 % confidence intervals; paired bootstrap of every variant against
   `closed_book` and of every `*_rerank` variant against its base.
 
@@ -90,7 +96,8 @@ uv run ragbench prepare-data --dataset multihop_rag --n 20 --dev-extra-docs 80 -
 # 2. indexes (existing ones are kept; --only qdrant|graph)
 uv run ragbench build-index configs/dev_hotpotqa.yaml
 
-# 3. answers for every variant (re-use --run-name to resume an interrupted run)
+# 3. answers for every variant (re-use --run-name to resume an interrupted run; a changed
+#    config is refused unless --force)
 uv run ragbench run configs/dev_hotpotqa.yaml --run-name dev-hotpotqa
 
 # 4. scores, judge, confidence intervals, paired comparisons

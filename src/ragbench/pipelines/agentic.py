@@ -192,4 +192,5 @@ class AgenticPipeline:
             prompt_tokens=pt,
             completion_tokens=ct,
             trace=final["trace"],
+            **meter.cache_delta(),
         )

@@ -81,8 +81,10 @@ class Resources:
     def graph(self):
         from ragbench.retrieval.graph import GraphIndex
 
+        g = self.cfg.generator  # LightRAG must not cancel a call our client is still retrying
         return GraphIndex(self.cfg.index_dir / "graph", self.llm, self.dense,
-                          graph_chunk_tokens(self.cfg))
+                          graph_chunk_tokens(self.cfg),
+                          llm_timeout_s=g.timeout_s * (g.max_retries + 1) + 60 * g.max_retries)
 
     @cached_property
     def reranker(self):

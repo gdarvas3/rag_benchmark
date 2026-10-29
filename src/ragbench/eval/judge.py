@@ -3,7 +3,8 @@
 The judge LLM is reached through langchain's ChatOpenAI pointed at the configured
 OpenAI-compatible endpoint; its responses are cached in a langchain SQLite cache next to our
 own LLM cache, so re-evaluating a run is free. ``ResponseRelevancy`` uses strictness=1 because
-local OpenAI-compatible servers generally ignore ``n > 1``.
+local OpenAI-compatible servers generally ignore ``n > 1``. Reasoning blocks (``<think>``) are
+stripped from every judge response before RAGAS parses it, as for the generator.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import os
 from pathlib import Path
 
 from ragbench.config import LLMConfig
+from ragbench.llm.client import strip_reasoning
 from ragbench.types import PipelineOutput, Question
 
 CONTEXT_METRICS = ("faithfulness", "context_precision")
@@ -28,6 +30,28 @@ def to_ragas_sample(o: PipelineOutput, q: Question) -> dict:
     }
 
 
+def reasoning_free_llm(chat):
+    """Wrap a langchain chat model for RAGAS, removing reasoning blocks from its generations."""
+    from ragas.llms import LangchainLLMWrapper
+
+    def clean(result):
+        for gens in result.generations:
+            for g in gens:
+                g.text = strip_reasoning(g.text)
+                if getattr(g, "message", None) is not None:
+                    g.message.content = g.text
+        return result
+
+    class ReasoningFreeWrapper(LangchainLLMWrapper):
+        def generate_text(self, *args, **kwargs):
+            return clean(super().generate_text(*args, **kwargs))
+
+        async def agenerate_text(self, *args, **kwargs):
+            return clean(await super().agenerate_text(*args, **kwargs))
+
+    return ReasoningFreeWrapper(chat)
+
+
 class RagasJudge:
     def __init__(self, cfg: LLMConfig, embedding_model: str, cache_path: Path | None = None,
                  max_workers: int = 2):
@@ -36,7 +60,6 @@ class RagasJudge:
         from langchain_core.globals import set_llm_cache
         from langchain_openai import ChatOpenAI
         from ragas.embeddings import LangchainEmbeddingsWrapper
-        from ragas.llms import LangchainLLMWrapper
 
         if cache_path is not None:
             Path(cache_path).parent.mkdir(parents=True, exist_ok=True)
@@ -47,7 +70,7 @@ class RagasJudge:
             max_tokens=cfg.max_tokens, seed=cfg.seed, timeout=cfg.timeout_s,
             max_retries=cfg.max_retries,
         )
-        self.llm = LangchainLLMWrapper(chat)
+        self.llm = reasoning_free_llm(chat)
         self.embeddings = LangchainEmbeddingsWrapper(FastEmbedEmbeddings(model_name=embedding_model))
         self.max_workers = max_workers
 

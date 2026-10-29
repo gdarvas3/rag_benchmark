@@ -56,3 +56,16 @@ def test_closed_book_no_context_in_prompt(tiny_bundle):
     assert "Passage" not in user
     assert tiny_bundle.questions[0].question in user
     assert o.candidates == [] and o.context == []
+
+
+def test_cache_hits_are_recorded_per_output(tiny_bundle, tmp_path):
+    from ragbench.llm.cache import ResponseCache
+    from ragbench.llm.client import LLMClient
+    from tests.llm.test_client import CFG, Transport, _resp
+
+    llm = LLMClient(CFG, ResponseCache(tmp_path / "c.sqlite"), transport=Transport([_resp("x")]))
+    p = ClosedBookPipeline("closed_book", llm)
+    first, second = p.answer(_q(tiny_bundle)), p.answer(_q(tiny_bundle))
+    assert (first.cached_calls, second.cached_calls) == (0, 1)
+    # llm_seconds keeps the original call's latency, so a warm cache cannot fake speed
+    assert second.llm_seconds == first.llm_seconds > 0

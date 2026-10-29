@@ -61,12 +61,14 @@ def run(
     config: Path,
     run_name: Annotated[str | None, typer.Option(help="re-use a name to resume")] = None,
     variants: Annotated[str | None, typer.Option(help="comma-separated subset")] = None,
+    force: Annotated[bool, typer.Option(help="resume even if the run's config differs")] = False,
 ):
     """Run (or resume) an experiment."""
     from ragbench.config import load_config
     from ragbench.runner import run_experiment
 
-    run_dir = run_experiment(load_config(config), run_name=run_name, variants=_split(variants))
+    run_dir = run_experiment(load_config(config), run_name=run_name, variants=_split(variants),
+                             force=force)
     typer.echo(f"results: {run_dir}")
 
 
