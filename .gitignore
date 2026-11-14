@@ -1,6 +1,6 @@
-data/
-indexes/
-results/
+/data/
+/indexes/
+/results/
 .cache/
 .venv/
 __pycache__/
